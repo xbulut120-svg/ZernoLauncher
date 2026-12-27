@@ -91,41 +91,106 @@ jobs:
           assert "0xFF7797CF" in s and "0xFF4E77C1" in s
           open(p, "w", encoding="utf-8").write(s.replace("0xFF7797CF", "0xFF6C5CE7").replace("0xFF4E77C1", "0xFF5546C8"))
 
-          def gradient(path, top, bottom):
+          p = "FCL/src/main/java/com/tungsten/fcllibrary/component/theme/ThemePreference.kt"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace("fullscreen: Boolean = false", "fullscreen: Boolean = true").replace("colorAlpha: Int = 255", "colorAlpha: Int = 215")
+          open(p, "w", encoding="utf-8").write(s)
+          # Yilbasi arka plani
+          import random, math
+          from PIL import ImageFilter
+
+          DIGITS = {"2": "111 001 111 100 111", "0": "111 101 101 101 111", "7": "111 001 010 010 010"}
+
+          def winter(path, top, bottom, snow, hill, tree):
               w, h = Image.open(path).size
+              u = max(w // 160, 1)
               col = Image.new("RGB", (1, h))
               for y in range(h):
                   t = y / max(h - 1, 1)
                   col.putpixel((0, y), tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)))
-              col.resize((w, h)).save(path, quality=95)
-
-          gradient(R + "/drawable/background_dark.jpg", (38, 30, 82), (8, 10, 22))
-          gradient(R + "/drawable/background_light.jpg", (232, 228, 255), (186, 196, 240))
-          def scene(path, top, bottom, glow, hills):
-              import random
-              from PIL import ImageFilter
-              gradient(path, top, bottom)
-              img = Image.open(path).convert("RGB")
-              w, h = img.size
-              m = Image.new("L", (w, h), 0)
-              ImageDraw.Draw(m).ellipse([w * 0.55, -h * 0.25, w * 0.95, h * 0.45], fill=150)
-              img.paste(glow, (0, 0), m.filter(ImageFilter.GaussianBlur(h // 8)))
+              img = col.resize((w, h))
               d = ImageDraw.Draw(img)
-              rnd = random.Random(7)
-              b = max(w // 60, 1)
-              for i, col in enumerate(hills):
-                  level = h * (0.70 + 0.09 * i)
-                  for x in range(0, w, b):
-                      level = min(max(level + rnd.choice((-b, 0, 0, b)), h * (0.60 + 0.10 * i)), h * (0.80 + 0.07 * i))
-                      d.rectangle([x, int(level // b * b), x + b - 1, h], fill=col)
+              rnd = random.Random(2027)
+              def box(x, y, bw, bh, c):
+                  d.rectangle([int(x), int(y), int(x + bw) - 1, int(y + bh) - 1], fill=c)
+              # havai fisekler
+              for fx, fy, r, c in ((0.18, 0.22, 9, (255, 196, 70)), (0.40, 0.12, 7, (255, 90, 130)), (0.70, 0.24, 10, (80, 220, 255)), (0.87, 0.13, 6, (130, 255, 150))):
+                  for i in range(16):
+                      a = i * math.pi / 8
+                      for k in range(3, r + 1, 2):
+                          box(w * fx + math.cos(a) * k * u * 1.3, h * fy + math.sin(a) * k * u * 1.3, u, u, c)
+              # 2027
+              s = u * 3
+              x0 = w * 0.5 - 7.5 * s
+              for n, ch in enumerate("2027"):
+                  for row, bits in enumerate(DIGITS[ch].split()):
+                      for c, bit in enumerate(bits):
+                          if bit == "1":
+                              box(x0 + (n * 4 + c) * s, h * 0.36 + row * s, s - u // 2, s - u // 2, (255, 214, 102))
+              # karli tepeler
+              ground = []
+              level = h * 0.76
+              for x in range(0, w, u * 3):
+                  level = min(max(level + rnd.choice((-u, 0, 0, u)), h * 0.70), h * 0.82)
+                  ground.append(level)
+                  box(x, level, u * 3, h - level, hill)
+                  box(x, level, u * 3, u * 2, snow)
+              # isikli cam agaclari
+              for fx in (0.07, 0.15, 0.30, 0.72, 0.83, 0.93):
+                  cx = w * fx
+                  base = ground[int(cx) // (u * 3)] + u * 2
+                  height = rnd.randint(12, 18)
+                  for i in range(height):
+                      half = (i % 5 + i // 3 + 1) * u
+                      y = base - (height - i) * u * 2
+                      box(cx - half, y, half * 2, u * 2, tree)
+                      if i % 5 == 4:
+                          box(cx - half, y, half * 2, u // 2 + 1, snow)
+                      if i % 3 == 1:
+                          box(cx + rnd.randint(-half, half - u), y, u, u, rnd.choice(((255, 90, 90), (255, 214, 102), (90, 200, 255))))
+                  box(cx - u, base - (height + 1) * u * 2, u * 2, u * 2, (255, 214, 102))
+              # yagan kar
+              for _ in range(320):
+                  size = rnd.choice((u // 2 + 1, u // 2 + 1, u))
+                  box(rnd.randrange(w), rnd.randrange(h), size, size, snow)
               img.save(path, quality=95)
 
-          scene(R + "/drawable/background_dark.jpg", (38, 30, 82), (8, 10, 22), (124, 108, 240), [(30, 26, 66), (20, 19, 48), (11, 12, 30)])
-          scene(R + "/drawable/background_light.jpg", (232, 228, 255), (186, 196, 240), (255, 255, 255), [(178, 176, 232), (156, 158, 222), (136, 140, 208)])
+          winter(R + "/drawable/background_dark.jpg", (30, 24, 74), (10, 16, 36), (225, 232, 255), (34, 40, 82), (22, 92, 74))
+          winter(R + "/drawable/background_light.jpg", (150, 160, 232), (222, 228, 255), (255, 255, 255), (190, 200, 238), (36, 120, 92))
 
-          p = "FCL/src/main/java/com/tungsten/fcllibrary/component/theme/ThemePreference.kt"
+          # Yuvarlak, yuzen paneller
+          import xml.dom.minidom
+          for name, radius in (("bg_game_menu", 26), ("bg_right_menu", 26), ("bg_container_white", 22), ("bg_container_transparent_clickable", 18), ("bg_right_menu_button", 24), ("bg_item", 18), ("bg_item_rounded", 18), ("fcl_button", 22), ("dialog_background", 22)):
+              p = R + "/drawable/" + name + ".xml"
+              s = open(p, encoding="utf-8").read()
+              s = re.sub(r'(android:(?:radius|\w+Radius)=")[^"]*"', r'\g<1>%ddp"' % radius, s)
+              if name == "bg_right_menu":
+                  s = re.sub(r'<corners[^>]*/>', '<corners android:radius="%ddp"/>' % radius, s)
+              xml.dom.minidom.parseString(s.encode())
+              open(p, "w", encoding="utf-8").write(s)
+
+          p = R + "/layout/activity_main.xml"
           s = open(p, encoding="utf-8").read()
-          s = s.replace("fullscreen: Boolean = false", "fullscreen: Boolean = true").replace("colorAlpha: Int = 255", "colorAlpha: Int = 215")
+          for menu in ("left_menu", "right_menu"):
+              tag = 'android:id="@+id/%s"' % menu
+              assert s.count(tag) == 1
+              s = s.replace(tag, tag + '\n        android:layout_margin="8dp"')
+          xml.dom.minidom.parseString(s.encode())
+          open(p, "w", encoding="utf-8").write(s)
+
+          # Duyuru: FCL sunucusu yerine ZernoLauncher mesaji
+          p = "FCL/src/main/java/com/tungsten/fcl/ui/main/MainUI.java"
+          s = open(p, encoding="utf-8").read()
+          a = s.index("private void checkAnnouncement() {")
+          b = s.index("private void hideAnnouncement() {")
+          s = s[:a] + '''private void checkAnnouncement() {
+                  announcementContainer.setVisibility(View.VISIBLE);
+                  title.setText("ZernoLauncher");
+                  announcementView.setText("Mutlu yıllar! 🎄\\n\\nZernoLauncher'a hoş geldin. 2027 bol oyunlu geçsin!");
+                  date.setText("2027");
+              }
+
+              ''' + s[b:]
           open(p, "w", encoding="utf-8").write(s)
           print("ZernoLauncher uygulandi")
           PY
