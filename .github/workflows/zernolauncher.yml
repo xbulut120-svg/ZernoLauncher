@@ -1,0 +1,96 @@
+name: ZernoLauncher
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Ad ve simge
+        run: |
+          pip install pillow
+          cat > apply.py <<'PY'
+          import glob, re
+          from PIL import Image, ImageDraw
+
+          NAME = "ZernoLauncher"
+          R = "FCL/src/main/res"
+
+          # Ad (hakkinda metninde FCL-Team atfi korunur)
+          for f in glob.glob(R + "/values*/strings.xml"):
+              out = []
+              for line in open(f, encoding="utf-8").read().split("\n"):
+                  if 'name="about_desc"' in line:
+                      line = re.sub(r'(name="about_desc"[^>]*>)', r'\1' + NAME + r', Fold Craft Launcher (FCL) tabanlı değiştirilmiş bir sürümdür.\\n\\n', line)
+                  else:
+                      line = line.replace("Fold Craft Launcher", NAME)
+                  out.append(line)
+              open(f, "w", encoding="utf-8").write("\n".join(out))
+
+          # Simge arka plan rengi
+          n = 0
+          for f in glob.glob(R + "/values*/*.xml"):
+              s = open(f, encoding="utf-8").read()
+              s2, k = re.subn(r'(<color name="icon_background_color">)[^<]*', r'\g<1>#17203C', s)
+              if k:
+                  open(f, "w", encoding="utf-8").write(s2)
+                  n += k
+          assert n, "icon_background_color bulunamadi"
+
+          def z():
+              img = Image.new("RGBA", (2048, 2048))
+              d = ImageDraw.Draw(img)
+              for dx, dy, col in ((30, 44, (4, 6, 14, 255)), (0, 0, (255, 255, 255, 255))):
+                  for pts in (
+                      [(440, 460), (1608, 460), (1608, 660), (440, 660)],
+                      [(440, 1388), (1608, 1388), (1608, 1588), (440, 1588)],
+                      [(1138, 660), (1318, 660), (720, 1388), (540, 1388)],
+                      [(1508, 660), (1608, 660), (1608, 782), (1110, 1388), (910, 1388)],
+                  ):
+                      d.polygon([(x + dx, y + dy) for x, y in pts], fill=col)
+              return img
+
+          def full(radius):
+              img = Image.new("RGBA", (2048, 2048))
+              m = Image.new("L", img.size, 0)
+              ImageDraw.Draw(m).rounded_rectangle([0, 0, 2047, 2047], radius=radius, fill=255)
+              img.paste((23, 32, 60, 255), (0, 0), m)
+              img.alpha_composite(z())
+              return img
+
+          def save(path, src):
+              size = Image.open(path).size
+              src.resize(size, Image.LANCZOS).save(path, lossless=True) if path.endswith("webp") else src.resize(size, Image.LANCZOS).save(path)
+
+          fg = Image.new("RGBA", (2048, 2048))
+          fg.alpha_composite(z().resize((1500, 1500), Image.LANCZOS), (274, 274))
+          for f in glob.glob(R + "/mipmap-*/ic_launcher_foreground.webp"):
+              save(f, fg)
+          for f in glob.glob(R + "/mipmap-*/ic_launcher_round.png"):
+              save(f, full(1023))
+          save(R + "/mipmap/ic_launcher.webp", full(440))
+          print("ZernoLauncher uygulandi")
+          PY
+          python3 apply.py
+
+      - name: APK derle
+        run: |
+          chmod +x gradlew
+          ./gradlew assemblefordebug -Darch=arm64 --no-daemon
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ZernoLauncher
+          path: FCL/build/outputs/apk/*/*
