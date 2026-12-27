@@ -81,6 +81,21 @@ jobs:
           for f in glob.glob(R + "/mipmap-*/ic_launcher_round.png"):
               save(f, full(1023))
           save(R + "/mipmap/ic_launcher.webp", full(440))
+          # Yeni gorunum: renk ve arka plan
+          p = R + "/values/colors.xml"
+          s = open(p, encoding="utf-8").read().replace("#7797CF", "#6C5CE7").replace("#4E77C1", "#5546C8")
+          open(p, "w", encoding="utf-8").write(s)
+
+          def gradient(path, top, bottom):
+              w, h = Image.open(path).size
+              col = Image.new("RGB", (1, h))
+              for y in range(h):
+                  t = y / max(h - 1, 1)
+                  col.putpixel((0, y), tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)))
+              col.resize((w, h)).save(path, quality=95)
+
+          gradient(R + "/drawable/background_dark.jpg", (38, 30, 82), (8, 10, 22))
+          gradient(R + "/drawable/background_light.jpg", (232, 228, 255), (186, 196, 240))
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
