@@ -400,6 +400,47 @@ jobs:
           import shutil
           for name in ("background_dark", "background_light"):
               shutil.copyfile("arkaplan.jpg", R + "/drawable/" + name + ".jpg")
+          # Kalan "FCL" yazilari (atif metni ve klasor yollari haric)
+          for f in glob.glob(R + "/values*/strings.xml"):
+              lines = open(f, encoding="utf-8").read().split("\n")
+              for i, line in enumerate(lines):
+                  if 'name="about_desc"' not in line and ">" in line:
+                      head, tail = line.split(">", 1)
+                      lines[i] = head + ">" + re.sub(r'(?<![A-Za-z0-9_/.\-])FCL(?![A-Za-z0-9_/.\-])', NAME, tail)
+              open(f, "w", encoding="utf-8").write("\n".join(lines))
+
+          # Mavi yerler beyaz cam
+          def swap(path, pairs):
+              s = open(path, encoding="utf-8").read()
+              for old, new in pairs:
+                  assert old in s, (path, old)
+                  s = s.replace(old, new)
+              open(path, "w", encoding="utf-8").write(s)
+
+          J = "FCL/src/main/java/com/tungsten/"
+          swap(J + "fcllibrary/component/theme/ThemePreference.kt", [("0xFF3D55B8", "0xFFF4F6FA"), ("0xFF2C418F", "0xFFE9ECF3")])
+          swap(R + "/values/colors.xml", [("#3D55B8", "#F4F6FA"), ("#2C418F", "#E9ECF3")])
+          swap(R + "/drawable/bg_zerno_start.xml", [("#22337F", "#B3FFFFFF"), ("#8C9BD9", "#FFFFFF")])
+          swap(R + "/layout/activity_main.xml", [('android:backgroundTint="#FFFFFF"', 'android:backgroundTint="#14141E"'), ('android:textColor="#FFFFFF"', 'android:textColor="#14141E"')])
+          swap(J + "fcl/activity/MainActivity.kt", [("if (night) intArrayOf(0x59FFFFFF, 0x33101020, 0x66101020) else ", "")])
+          # Yeni menu simgeleri (ince cizgili)
+          ICONS = {
+              "ic_baseline_home_24": ("home", ["M4,11 L12,4 L20,11 V20 H14.5 V14.5 H9.5 V20 H4 Z"]),
+              "ic_baseline_build_24": ("manage", ["M4,4 H10 V10 H4 Z", "M14,4 H20 V10 H14 Z", "M4,14 H10 V20 H4 Z", "M17,14 V20 M14,17 H20"]),
+              "ic_baseline_cloud_download_24": ("download", ["M12,3.5 V14.5 M7,10 L12,15 L17,10", "M4,16 V20 H20 V16"]),
+              "ic_baseline_videogame_asset_24": ("controller", ["M8,7 H16 A5,5 0 0 1 16,17 H8 A5,5 0 0 1 8,7 Z", "M8,10 V14 M6,12 H10", "M15.5,11 h0.1 M17.5,13 h0.1"]),
+              "ic_outline_account_tree_24": ("multiplayer", ["M9,5 A3,3 0 1 1 8.99,5 Z", "M3,20 C3,12 15,12 15,20", "M16,6 A2.5,2.5 0 0 1 16,11", "M17,14 C20,15 21,17 21,20"]),
+              "ic_baseline_settings_24": ("setting", ["M4,7 H13 M19,7 H20", "M4,17 H5 M11,17 H20", "M16,4.5 A2.5,2.5 0 1 1 15.99,4.5 Z", "M8,14.5 A2.5,2.5 0 1 1 7.99,14.5 Z"]),
+              "ic_baseline_arrow_back_24": ("back", ["M14.5,5 L7.5,12 L14.5,19"]),
+          }
+          p = R + "/layout/activity_main.xml"
+          s = open(p, encoding="utf-8").read()
+          for old, (name, paths) in ICONS.items():
+              body = "".join('    <path android:pathData="%s" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />\n' % d for d in paths)
+              open(R + "/drawable/ic_zerno_%s.xml" % name, "w").write('<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n' + body + '</vector>\n')
+              assert "@drawable/" + old + '"' in s, old
+              s = s.replace("@drawable/" + old + '"', "@drawable/ic_zerno_" + name + '"')
+          open(p, "w", encoding="utf-8").write(s)
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
