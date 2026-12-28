@@ -301,6 +301,89 @@ jobs:
 
               ''' + s[b:]
           open(p, "w", encoding="utf-8").write(s)
+          # Kiraz vadisi arka plani (Amber tarzi) ve imza
+          def cherry(path, dim):
+              w, h = Image.open(path).size
+              u = max(w // 320, 1)
+              rnd = random.Random(11)
+              def mix(a, b, t):
+                  return tuple(int(x + (y - x) * t) for x, y in zip(a, b))
+              col = Image.new("RGB", (1, h))
+              for y in range(h):
+                  col.putpixel((0, y), mix((128, 132, 156), (255, 232, 206), min(y / (h * 0.48), 1)))
+              img = col.resize((w, h))
+              d = ImageDraw.Draw(img)
+              def box(x, y, bw, bh, c):
+                  d.rectangle([int(x), int(y), int(x + bw) - 1, int(y + bh) - 1], fill=c)
+              # bulutlar
+              for _ in range(40):
+                  x, y = rnd.randrange(w), rnd.randrange(int(h * 0.30))
+                  for i in range(3):
+                      box(x - i * 4 * u, y + i * 2 * u, (16 + i * 9) * u, 2 * u, mix((236, 214, 208), (172, 164, 176), rnd.random()))
+              # daglar
+              for base, amp, c in ((0.40, 0.17, (196, 178, 176)), (0.46, 0.13, (160, 148, 150))):
+                  level = base
+                  for x in range(0, w, u * 3):
+                      edge = abs(x / w - 0.55) * 2
+                      level += rnd.choice((-0.014, -0.006, 0.006, 0.014))
+                      level = min(max(level, base - amp * edge), base + 0.03)
+                      box(x, h * level // u * u, u * 3, h, c)
+              # cimen
+              for y in range(int(h * 0.48), h, u * 2):
+                  t = (y - h * 0.48) / (h * 0.52)
+                  box(0, y, w, u * 2, mix((158, 166, 118), (38, 62, 34), t))
+              # nehir
+              for y in range(int(h * 0.48), h, u * 2):
+                  t = (y - h * 0.48) / (h * 0.52)
+                  cx = w * (0.56 + 0.07 * math.sin(t * 7) * (1 - t * 0.6))
+                  half = w * (0.008 + 0.085 * t * t)
+                  box(cx - half // u * u, y, half // u * u * 2, u * 2, mix((222, 222, 222), (52, 70, 94), min(t * 1.6, 1)))
+              # agaclar
+              def tree(cx, base, s, t, pink):
+                  haze = max(0, 0.55 - t)
+                  leaf = (236, 160, 186) if pink else (92, 132, 66)
+                  leaf = mix(leaf, (232, 214, 200), haze)
+                  box(cx - s, base - s * 5, s * 2, s * 5, mix((74, 46, 40), (210, 190, 180), haze))
+                  for dy, half in ((13, 3), (11, 5), (9, 7), (7, 6)):
+                      box(cx - half * s, base - dy * s, half * s * 2, s * 2, leaf)
+                      for _ in range(half * 4):
+                          box(cx + rnd.randint(-half, half - 1) * s, base - dy * s + rnd.randint(0, 1) * s, s, s, mix(leaf, rnd.choice(((255, 222, 232), (150, 80, 110) if pink else (40, 76, 36))), 0.55))
+              spots = []
+              while len(spots) < 230:
+                  t = rnd.random() ** 1.3
+                  x = rnd.random()
+                  river = 0.56 + 0.07 * math.sin(t * 7) * (1 - t * 0.6)
+                  if abs(x - river) > 0.04 + 0.11 * t * t:
+                      spots.append((t, x))
+              for t, x in sorted(spots):
+                  tree(w * x, h * (0.50 + 0.47 * t), max(int(u * (0.35 + 1.9 * t)), 1), t, rnd.random() < 0.8)
+              # sol ustte buyuk dal ve ucan yapraklar
+              box(0, h * 0.20, w * 0.025, h * 0.80, (52, 32, 30))
+              for _ in range(900):
+                  x = abs(rnd.gauss(0, w * 0.07))
+                  y = abs(rnd.gauss(0, h * 0.14))
+                  box(x // (u * 3) * u * 3, y // (u * 3) * u * 3, u * 3, u * 3, rnd.choice(((226, 140, 172), (244, 178, 200), (186, 100, 138))))
+              for _ in range(70):
+                  box(rnd.randrange(w), rnd.randrange(int(h * 0.75)), u, u, (244, 170, 196))
+              # alt kisim koyulastirma
+              shade = Image.new("L", (1, h))
+              for y in range(h):
+                  t = max(0, (y / h - 0.55) / 0.45)
+                  shade.putpixel((0, y), int(dim + (170 - dim) * t))
+              img = Image.composite(Image.new("RGB", (w, h), (10, 10, 18)), img, shade.resize((w, h)))
+              img.save(path, quality=95)
+
+          cherry(R + "/drawable/background_dark.jpg", 70)
+          cherry(R + "/drawable/background_light.jpg", 0)
+
+          p = "FCL/src/main/java/com/tungsten/fcl/ui/main/MainUI.java"
+          s = open(p, encoding="utf-8").read()
+          assert 'geçsin!"' in s
+          open(p, "w", encoding="utf-8").write(s.replace('geçsin!"', 'geçsin!\\n\\nby Bulutxq"'))
+          for f in glob.glob(R + "/values*/strings.xml"):
+              s = open(f, encoding="utf-8").read()
+              s = re.sub(r'(<string name="about_desc"[^>]*>.*?)(</string>)', lambda m: m.group(1) + '\\n\\nby Bulutxq' + m.group(2), s, flags=re.S)
+              open(f, "w", encoding="utf-8").write(s)
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
