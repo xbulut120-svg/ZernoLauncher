@@ -46,6 +46,7 @@ class OfflineAccountSkinDialog(context: Context, private val accountListItem: Ac
         binding.modelClassic.setOnClickListener(this)
         binding.modelSlim.setOnClickListener(this)
         binding.skinPath.setOnClickListener(this)
+        binding.skinGallery.setOnClickListener(this)
         binding.skinPathReset.setOnClickListener(this)
         binding.capePath.setOnClickListener(this)
         binding.capePathReset.setOnClickListener(this)
@@ -167,6 +168,15 @@ class OfflineAccountSkinDialog(context: Context, private val accountListItem: Ac
                         ?: return@launchSingleSelection
                 refreshSkin()
             }
+
+            binding.skinGallery -> SkinGalleryDialog(context) { path, slim ->
+                binding.skinPathText.string = path
+                if (slim != null) {
+                    model = if (slim) TextureModel.ALEX else TextureModel.STEVE
+                    refreshModelRadio()
+                }
+                refreshSkin()
+            }.show()
 
             binding.skinPathReset -> {
                 binding.skinPathText.string = null
