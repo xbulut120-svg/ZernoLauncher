@@ -680,6 +680,95 @@ jobs:
           s = s.replace('android:layout_marginBottom="10dp">', 'android:layout_marginBottom="10dp"\n    android:paddingHorizontal="4dp">', 1)
           xml.dom.minidom.parseString(s.encode())
           open(p, "w", encoding="utf-8").write(s)
+          # Koyu cam tema: beyaz yazilar, hesap biraz solda, yatay arama cubugu
+          J = "FCL/src/main/java/com/tungsten/"
+          def sub(path, old, new):
+              s = open(path, encoding="utf-8").read()
+              assert old in s, (path, old)
+              open(path, "w", encoding="utf-8").write(s.replace(old, new))
+          t = J + "fcllibrary/component/theme/ThemePreference.kt"
+          sub(t, "0xFFF4F6FA", "0xFF1A1C2E")
+          sub(t, "0xFFE9ECF3", "0xFF141625")
+          sub(t, "val color2: Int = 0xFF000000", "val color2: Int = 0xFFFFFFFF")
+          sub(R + "/values/colors.xml", "#F4F6FA", "#1A1C2E")
+          sub(R + "/values/colors.xml", "#E9ECF3", "#141625")
+          sub(R + "/values/colors.xml", "#40F4F4F4", "#B3141625")
+          for f in glob.glob("FCL/src/main/java/**/*.java", recursive=True) + glob.glob("FCL/src/main/java/**/*.kt", recursive=True):
+              s = open(f, encoding="utf-8").read()
+              if '"themeMode", 1)' in s:
+                  open(f, "w", encoding="utf-8").write(s.replace('"themeMode", 1)', '"themeMode", 2)'))
+          sub(R + "/drawable/bg_zerno_start.xml", "#B3FFFFFF", "#CC141625")
+          sub(R + "/drawable/bg_zerno_start.xml", "#FFFFFF", "#66FFFFFF")
+          p = R + "/layout/activity_main.xml"
+          sub(p, "#14141E", "#FFFFFF")
+          sub(p, 'android:id="@+id/account"\n', 'android:id="@+id/account"\n                android:layout_marginEnd="18dp"\n')
+          sub(J + "fcl/activity/MainActivity.kt", "intArrayOf(0xCCFFFFFF.toInt(), 0x66FFFFFF, 0x99FFFFFF.toInt())", "intArrayOf(0xE6222540.toInt(), 0xCC141625.toInt(), 0xE6101220.toInt())")
+          sub(J + "fcl/activity/MainActivity.kt", "0x99FFFFFF.toInt())\n            cornerRadius", "0x55FFFFFF)\n            cornerRadius")
+          sub(J + "fcllibrary/component/view/FCLMenuView.java", "0xFFC2255C", "0xFFFF6FA8")
+
+          # Arama alani: ustte tek satir
+          p = R + "/layout/page_download.xml"
+          s = open(p, encoding="utf-8").read()
+          def view(kind, i, extra):
+              return '<com.tungsten.fcllibrary.component.view.%s android:id="@+id/%s" %s />\n' % (kind, i, extra)
+          spin = 'android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp"'
+          panel = '''<ScrollView
+                  android:id="@+id/search_layout"
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:background="@drawable/bg_zerno_start"
+                  android:scrollbars="none"
+                  app:layout_constraintEnd_toStartOf="@id/search"
+                  app:layout_constraintStart_toStartOf="parent"
+                  app:layout_constraintTop_toTopOf="parent">
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal"
+                      android:paddingHorizontal="14dp"
+                      android:paddingVertical="4dp">
+
+                      ''' + view("FCLEditText", "name", 'android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="2" android:hint="@string/search" android:imeOptions="actionSearch" android:singleLine="true" android:textSize="13sp" app:auto_edit_tint="true"') + view("FCLSpinner", "download_source", spin) + view("FCLSpinner", "game_version", spin) + view("FCLSpinner", "modloader", spin + ' android:visibility="gone"') + view("FCLSpinner", "category", spin) + view("FCLSpinner", "sort", spin) + '''
+                      <LinearLayout android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone">
+                          ''' + view("FCLTextView", "download_source_text", 'android:layout_width="wrap_content" android:layout_height="wrap_content"') + view("FCLTextView", "modloaderText", 'android:layout_width="wrap_content" android:layout_height="wrap_content"') + '''            </LinearLayout>
+                  </LinearLayout>
+              </ScrollView>
+
+              '''
+          a = s.index("<ScrollView")
+          b = s.index("<com.tungsten.fcllibrary.component.view.FCLButton", a)
+          s = s[:a] + panel + s[b:]
+          def attrs(i, lines):
+              global s
+              a = s.index('android:id="@+id/%s"' % i)
+              b = s.index("/>", a)
+              t = s[a:b]
+              t = re.sub(r'\s*app:layout_constraint\w+="[^"]*"', "", t)
+              t = t.replace('android:layout_width="0dp"', 'android:layout_width="wrap_content"')
+              s = s[:a] + t + "\n        " + lines + " " + s[b:]
+          attrs("search", 'android:layout_marginStart="8dp" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="@id/search_layout"')
+          attrs("install_modpack", 'app:layout_constraintEnd_toEndOf="parent" app:layout_constraintBottom_toBottomOf="parent"')
+          a = s.index("<androidx.coordinatorlayout.widget.CoordinatorLayout")
+          b = s.index(">", a)
+          s = s[:a] + '''<androidx.coordinatorlayout.widget.CoordinatorLayout
+                  android:layout_width="0dp"
+                  android:layout_height="0dp"
+                  android:layout_marginTop="6dp"
+                  app:layout_constraintBottom_toBottomOf="parent"
+                  app:layout_constraintEnd_toEndOf="parent"
+                  app:layout_constraintStart_toStartOf="parent"
+                  app:layout_constraintTop_toBottomOf="@id/search_layout"''' + s[b:]
+          s = s.replace('app:layout_constraintStart_toEndOf="@id/search_layout"', 'app:layout_constraintStart_toStartOf="parent"')
+          s = s.replace('app:layout_constraintTop_toTopOf="parent" />\n\n    <com.tungsten.fcllibrary.component.view.FCLImageButton', 'app:layout_constraintTop_toBottomOf="@id/search_layout" />\n\n    <com.tungsten.fcllibrary.component.view.FCLImageButton')
+          xml.dom.minidom.parseString(s.encode())
+          open(p, "w", encoding="utf-8").write(s)
+          p = J + "fcl/ui/download/common/DownloadPage.java"
+          s = open(p, encoding="utf-8").read()
+          s, n = re.subn(r'ThemeEngine\.getInstance\(\)\.registerEvent\(searchLayout, .*\n', '\n', s)
+          assert n == 1
+          open(p, "w", encoding="utf-8").write(s)
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
