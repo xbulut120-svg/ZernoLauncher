@@ -441,6 +441,16 @@ jobs:
               assert "@drawable/" + old + '"' in s, old
               s = s.replace("@drawable/" + old + '"', "@drawable/ic_zerno_" + name + '"')
           open(p, "w", encoding="utf-8").write(s)
+          # Siyah yazilar: varsayilan acik mod, secili menu simgesi koyu pembe
+          n = 0
+          for f in glob.glob("FCL/src/main/java/**/*.java", recursive=True) + glob.glob("FCL/src/main/java/**/*.kt", recursive=True):
+              s = open(f, encoding="utf-8").read()
+              s2 = s.replace('"themeMode", 0)', '"themeMode", 1)')
+              if s2 != s:
+                  open(f, "w", encoding="utf-8").write(s2)
+                  n += 1
+          assert n >= 2
+          swap("FCL/src/main/java/com/tungsten/fcllibrary/component/view/FCLMenuView.java", [("ThemeEngine.getInstance().getTheme().getOpaqueDkColor()", "0xFFC2255C")])
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
