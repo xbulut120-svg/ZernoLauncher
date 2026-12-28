@@ -36,27 +36,24 @@ public class SettingUI extends FCLMultiPageUI {
 
     @Override
     public int getPageCount() {
-        return 4;
+        return 3;
     }
 
     @Override
     public FCLPage createPage(int position) {
         switch (position) {
             case 1:
-                return new LauncherSettingPage(getContext(), PAGE_ID_SETTING_LAUNCHER);
-            case 2:
                 return new PluginManagePage(getContext(), PAGE_ID_SETTING_PLUGIN);
-            case 3:
+            case 2:
                 return new AboutPage(getContext(), PAGE_ID_SETTING_ABOUT);
             default:
-                return new VersionSettingPage(getContext(), PAGE_ID_SETTING_GAME, true);
+                return new LauncherSettingPage(getContext(), PAGE_ID_SETTING_LAUNCHER);
         }
     }
 
     @Override
     public String[] getTabTitles() {
         return new String[]{
-                getContext().getString(R.string.settings_type_global_manage),
                 getContext().getString(R.string.settings_launcher),
                 getContext().getString(R.string.settings_plugin),
                 getContext().getString(R.string.about)
