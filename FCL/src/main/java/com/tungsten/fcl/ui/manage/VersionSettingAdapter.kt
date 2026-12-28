@@ -297,7 +297,8 @@ class VersionSettingAdapter(
                 group = SettingGroup.Argument
             )
         }
-        return result
+        // ZernoLauncher: ayarlar otomatik, listede yalnızca sürüm simgesi gösterilir
+        return result.filterIsInstance<Row.IconRow>()
     }
 
     private sealed class Row {
