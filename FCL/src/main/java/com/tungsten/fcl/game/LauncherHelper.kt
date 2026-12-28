@@ -301,6 +301,14 @@ class LauncherHelper(
         javaVersion: JavaVersion,
         authInfo: AuthInfo,
     ): FCLBridge {
+        // ZernoLauncher: renderer ve Vulkan sürücüsü sürüme ve cihaza göre seçilir
+        val mcVersion = repository.getGameVersion(selectedVersion).orElse("")
+        val legacy = mcVersion.isNotEmpty() &&
+            VersionNumber.asVersion(mcVersion) < VersionNumber.asVersion("1.17")
+        setting.renderer =
+            if (legacy) com.mio.data.Renderer.ID_GL4ES else com.mio.data.Renderer.ID_MOBILEGLUES
+        setting.isVKDriverSystem = !com.mio.util.isAdrenoGPU()
+
         var menuSetting: MenuSetting? = null
         try {
             menuSetting = GsonBuilder().setPrettyPrinting().create()
