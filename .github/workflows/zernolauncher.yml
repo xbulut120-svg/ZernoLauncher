@@ -477,6 +477,38 @@ jobs:
           p = "FCL/src/main/assets/controllers/00000000.json"
           s = open(p, encoding="utf-8").read()
           open(p, "w", encoding="utf-8").write(s.replace("Fold Craft Launcher", NAME))
+          # Skin butonu: NameMC skin sayfasini tarayicida acar
+          open(R + "/drawable/ic_zerno_skin.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n    <path android:pathData="M8,4 L3,7 L5,11 L7,10 V20 H17 V10 L19,11 L21,7 L16,4 C15,7 9,7 8,4 Z" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineJoin="round" android:fillColor="#00000000" />\n</vector>\n')
+          p = R + "/layout/activity_main.xml"
+          s = open(p, encoding="utf-8").read()
+          a = s.index('android:id="@+id/back"')
+          b = s.index("/>", a)
+          tag = s[a:b]
+          assert 'app:layout_constraintEnd_toEndOf="parent"' in tag
+          item = '''/>
+
+                  <com.tungsten.fcllibrary.component.view.FCLMenuView
+                      android:id="@+id/zerno_skin"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginHorizontal="9dp"
+                      android:src="@drawable/ic_zerno_skin"
+                      app:layout_constraintBottom_toBottomOf="parent"
+                      app:layout_constraintTop_toTopOf="parent"
+                      app:layout_constraintStart_toEndOf="@id/back"
+                      app:layout_constraintEnd_toEndOf="parent" '''
+          s = s[:a] + tag.replace('app:layout_constraintEnd_toEndOf="parent"', 'app:layout_constraintEnd_toStartOf="@id/zerno_skin"') + item + s[b:]
+          xml.dom.minidom.parseString(s.encode())
+          open(p, "w", encoding="utf-8").write(s)
+          p = "FCL/src/main/java/com/tungsten/fcl/activity/MainActivity.kt"
+          s = open(p, encoding="utf-8").read()
+          old = "private fun updateLeftMenuBackground() {\n"
+          assert s.count(old) == 1
+          s = s.replace(old, old + '''        binding.zernoSkin.setOnClickListener {
+                      startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://namemc.com/minecraft-skins")))
+                  }
+          ''')
+          open(p, "w", encoding="utf-8").write(s)
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
