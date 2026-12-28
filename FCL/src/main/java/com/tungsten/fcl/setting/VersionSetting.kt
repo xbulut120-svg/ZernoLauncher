@@ -166,7 +166,7 @@ class VersionSetting : Cloneable {
             changed()
         }
 
-    var graphicsBackend: String = "default"
+    var graphicsBackend: String = "opengl"
         set(value) {
             if (field == value) return
             field = value
@@ -187,7 +187,7 @@ class VersionSetting : Cloneable {
             changed()
         }
 
-    var renderer: String = Renderer.ID_NGGL4ES
+    var renderer: String = Renderer.ID_MOBILEGLUES
         set(value) {
             if (field == value) return
             field = value
@@ -328,24 +328,21 @@ class VersionSetting : Cloneable {
                 vs.minecraftArgs = json["minecraftArgs"]?.asString ?: ""
                 vs.maxMemory = maxMemoryN
                 vs.minMemory = json["minMemory"]?.asInt
-                vs.isAutoMemory = json["autoMemory"]?.asBoolean ?: true
+                vs.isAutoMemory = true
                 vs.serverIp = json["serverIp"]?.asString ?: ""
-                vs.java =
-                    JavaManager.javaList.find { it.name == json["java"]?.asString }?.name
-                        ?: "Auto"
-                vs.isNotCheckGame = json["notCheckGame"]?.asBoolean ?: false
-                vs.isNotRestoreModpack = json["notRestoreModpack"]?.asBoolean ?: false
-                vs.isNotCheckJVM = json["notCheckJVM"]?.asBoolean ?: false
-                vs.graphicsBackend = json["graphicsBackend"]?.asString ?: "default"
+                vs.java = "Auto"
+                vs.isNotCheckGame = false
+                vs.isNotRestoreModpack = false
+                vs.isNotCheckJVM = false
+                vs.graphicsBackend = "opengl"
                 vs.isVKDriverSystem = json["vulkanDriverSystem"]?.asBoolean ?: false
                 vs.controller = json["controller"]?.asString ?: ("00000000")
-                vs.renderer =
-                    json["renderer"]?.asString ?: Renderer.ID_NGGL4ES
+                vs.renderer = Renderer.ID_MOBILEGLUES
                 vs.driver = json["driver"]?.asString ?: "Turnip"
                 vs.isIsolateGameDir = json["isolateGameDir"]?.asBoolean ?: false
-                vs.isNotCheckMod = json["notCheckMod"]?.asBoolean ?: false
-                vs.isNotCheckVulkan = json["notCheckVulkan"]?.asBoolean ?: false
-                vs.isDebugLog = json["debugLog"]?.asBoolean ?: false
+                vs.isNotCheckMod = false
+                vs.isNotCheckVulkan = false
+                vs.isDebugLog = false
             }
         }
 
