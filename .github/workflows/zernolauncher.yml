@@ -509,6 +509,177 @@ jobs:
                   }
           ''')
           open(p, "w", encoding="utf-8").write(s)
+          # Hesap: sag ustte yatay hap seklinde
+          p = R + "/layout/activity_main.xml"
+          s = open(p, encoding="utf-8").read()
+          s, n = re.subn(r'\n\s*android:background="@drawable/bg_right_menu"', '', s)
+          assert n == 1
+          def block(start_id, end_marker):
+              a = s.index('android:id="@+id/%s"' % start_id)
+              a = s.rindex("<", 0, a)
+              b = s.index(end_marker, a)
+              return a, b
+          a, b = block("account", "</androidx.constraintlayout.widget.ConstraintLayout>")
+          b += len("</androidx.constraintlayout.widget.ConstraintLayout>")
+          def text(i, extra, size):
+              return '''<com.tungsten.fcllibrary.component.view.FCLTextView
+                              android:id="@+id/%s"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:layout_marginStart="10dp"
+                              android:maxWidth="110dp"
+                              android:ellipsize="end"
+                              android:singleLine="true"
+                              android:textColor="#14141E"
+                              android:textSize="%s"
+                              app:layout_constraintStart_toEndOf="@id/avatar"
+                              %s />
+          ''' % (i, size, extra)
+          pill = '''<androidx.constraintlayout.widget.ConstraintLayout
+                          android:id="@+id/account"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:background="@drawable/bg_zerno_start"
+                          android:clickable="true"
+                          android:focusable="true"
+                          android:paddingStart="10dp"
+                          android:paddingTop="6dp"
+                          android:paddingEnd="16dp"
+                          android:paddingBottom="6dp"
+                          app:layout_constraintEnd_toEndOf="parent"
+                          app:layout_constraintTop_toTopOf="parent">
+
+                          <com.tungsten.fcllibrary.component.view.FCLImageView
+                              android:id="@+id/avatar"
+                              android:layout_width="36dp"
+                              android:layout_height="36dp"
+                              app:layout_constraintBottom_toBottomOf="parent"
+                              app:layout_constraintStart_toStartOf="parent"
+                              app:layout_constraintTop_toTopOf="parent" />
+
+                          ''' + text("account_name", 'android:textStyle="bold"\n                    android:text="@string/account_state_no_account"\n                    app:layout_constraintTop_toTopOf="parent"', "14sp") + "                " + text("account_hint", 'android:text="@string/account_state_add"\n                    app:layout_constraintTop_toBottomOf="@id/account_name"', "11sp") + '''            </androidx.constraintlayout.widget.ConstraintLayout>'''
+          s = s[:a] + pill + s[b:]
+          a, b = block("download_wave_progress", "/>")
+          s = s[:a] + s[a:b].replace('app:layout_constraintBottom_toTopOf="@id/account"\n                ', '').replace('app:layout_constraintTop_toTopOf="parent"', 'app:layout_constraintTop_toBottomOf="@id/account"') + s[b:]
+          tag = 'android:id="@+id/version_card"'
+          s = s.replace(tag, tag + '\n                android:background="@drawable/bg_zerno_start"')
+          xml.dom.minidom.parseString(s.encode())
+          open(p, "w", encoding="utf-8").write(s)
+          p = "FCL/src/main/java/com/tungsten/fcl/activity/MainActivity.kt"
+          s = open(p, encoding="utf-8").read()
+          s, n = re.subn(r'binding\.rightMenu\.setBackgroundResource\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)', 'binding.rightMenu.background = null', s)
+          assert n >= 1
+
+          # Skin: uygulama icinde acilan pencere
+          a = s.index("        binding.zernoSkin.setOnClickListener {")
+          b = s.index("        binding.leftMenu.background = GradientDrawable()", a)
+          s = s[:a] + '''        binding.zernoSkin.setOnClickListener {
+                      val web = android.webkit.WebView(this)
+                      web.settings.javaScriptEnabled = true
+                      web.settings.domStorageEnabled = true
+                      web.webViewClient = android.webkit.WebViewClient()
+                      web.setDownloadListener { url, _, _, _, _ ->
+                          startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                      }
+                      val dialog = android.app.Dialog(this, android.R.style.Theme_DeviceDefault_Light_NoActionBar)
+                      dialog.setContentView(web)
+                      dialog.setOnDismissListener { web.destroy() }
+                      dialog.show()
+                      web.loadUrl("https://namemc.com/minecraft-skins")
+                  }
+          ''' + s[b:]
+          open(p, "w", encoding="utf-8").write(s)
+
+          # Mod / kaynak paketi listesi: iki sutunlu koyu kartlar
+          p = "FCL/src/main/java/com/tungsten/fcl/ui/download/common/DownloadPage.java"
+          s = open(p, encoding="utf-8").read()
+          assert s.count("recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));") == 2
+          s = s.replace("recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));", "recyclerView.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(getContext(), 2));")
+          open(p, "w", encoding="utf-8").write(s)
+
+          open(R + "/drawable/bg_zerno_card.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android">\n    <corners android:radius="18dp" />\n    <solid android:color="#EE1C1C22" />\n    <stroke android:width="1dp" android:color="#55FFFFFF" />\n</shape>\n')
+          open(R + "/drawable/bg_zerno_install.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android">\n    <corners android:radius="12dp" />\n    <solid android:color="#DCDDE4" />\n</shape>\n')
+
+          def tv(i, size, color, extra=""):
+              return '''<com.tungsten.fcllibrary.component.view.FCLTextView
+                              android:id="@+id/%s"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:ellipsize="end"
+                              android:textColor="%s"
+                              android:textSize="%s" %s />''' % (i, color, size, extra)
+
+          card = '''
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"
+                      app:layout_constraintEnd_toEndOf="parent"
+                      app:layout_constraintStart_toStartOf="parent"
+                      app:layout_constraintTop_toTopOf="parent">
+
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal">
+
+                          <com.tungsten.fcllibrary.component.view.FCLImageView
+                              android:id="@+id/icon"
+                              android:layout_width="40dp"
+                              android:layout_height="40dp"
+                              android:layout_marginEnd="10dp" />
+
+                          ''' + tv("title", "15sp", "#FFFFFF", 'android:singleLine="true" android:textStyle="bold"') + '''
+                      </LinearLayout>
+
+                      ''' + tv("description", "12sp", "#C8C8D0", 'android:layout_marginTop="8dp" android:lines="2"') + '''
+
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="6dp"
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal">
+
+                          <com.tungsten.fcllibrary.component.view.FCLImageView
+                              android:id="@+id/icon_download"
+                              android:layout_width="12dp"
+                              android:layout_height="12dp"
+                              android:backgroundTint="#FFFFFF"
+                              android:src="@drawable/ic_baseline_download_24"
+                              android:tint="#FFFFFF" />
+
+                          ''' + tv("download_count", "11sp", "#FFFFFF", 'android:singleLine="true" android:layout_marginEnd="8dp"') + '''
+
+                          ''' + tv("tag", "11sp", "#C8C8D0", 'android:layout_weight="1" android:singleLine="true"') + '''
+
+                          ''' + tv("source_badge", "10sp", "#FFFFFF", 'android:singleLine="true" android:drawablePadding="2dp" android:paddingStart="4dp" android:paddingEnd="4dp" android:visibility="gone"') + '''
+                      </LinearLayout>
+
+                      <TextView
+                          android:layout_width="match_parent"
+                          android:layout_height="34dp"
+                          android:layout_marginTop="8dp"
+                          android:background="@drawable/bg_zerno_install"
+                          android:gravity="center"
+                          android:text="İndir"
+                          android:textColor="#14141E"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+              '''
+          p = R + "/layout/item_remote_mod.xml"
+          s = open(p, encoding="utf-8").read()
+          a = s.index('android:id="@+id/parent"')
+          b = s.index(">", a) + 1
+          e = s.rindex("</com.tungsten.fcllibrary.component.view.FCLConstraintLayout>")
+          head = s[a:b].replace("@drawable/bg_container_white_clickable", "@drawable/bg_zerno_card").replace('app:auto_tint="true"', '')
+          s = s[:a] + head + card + s[e:]
+          s = s.replace('android:layout_marginBottom="10dp">', 'android:layout_marginBottom="10dp"\n    android:paddingHorizontal="4dp">', 1)
+          xml.dom.minidom.parseString(s.encode())
+          open(p, "w", encoding="utf-8").write(s)
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
