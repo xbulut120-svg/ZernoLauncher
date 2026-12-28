@@ -83,17 +83,17 @@ jobs:
           save(R + "/mipmap/ic_launcher.webp", full(440))
           # Yeni gorunum: renk ve arka plan
           p = R + "/values/colors.xml"
-          s = open(p, encoding="utf-8").read().replace("#7797CF", "#6C5CE7").replace("#4E77C1", "#5546C8")
+          s = open(p, encoding="utf-8").read().replace("#7797CF", "#C98A12").replace("#4E77C1", "#A86F0A")
           open(p, "w", encoding="utf-8").write(s)
 
           p = "FCL/src/main/java/com/tungsten/fcllibrary/component/theme/ThemePreference.kt"
           s = open(p, encoding="utf-8").read()
           assert "0xFF7797CF" in s and "0xFF4E77C1" in s
-          open(p, "w", encoding="utf-8").write(s.replace("0xFF7797CF", "0xFF6C5CE7").replace("0xFF4E77C1", "0xFF5546C8"))
+          open(p, "w", encoding="utf-8").write(s.replace("0xFF7797CF", "0xFFC98A12").replace("0xFF4E77C1", "0xFFA86F0A"))
 
           p = "FCL/src/main/java/com/tungsten/fcllibrary/component/theme/ThemePreference.kt"
           s = open(p, encoding="utf-8").read()
-          s = s.replace("fullscreen: Boolean = false", "fullscreen: Boolean = true").replace("colorAlpha: Int = 255", "colorAlpha: Int = 215")
+          s = s.replace("fullscreen: Boolean = false", "fullscreen: Boolean = true").replace("colorAlpha: Int = 255", "colorAlpha: Int = 175")
           open(p, "w", encoding="utf-8").write(s)
           # Yilbasi arka plani
           import random, math
