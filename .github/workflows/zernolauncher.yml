@@ -1117,6 +1117,8 @@ jobs:
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
+          # Skin (tisort) dugmesini gizle
+          sed -i 's|android:id="@+id/zerno_skin"|& android:visibility="gone"|' FCL/src/main/res/layout/activity_main.xml
 
       - name: APK derle
         run: |
