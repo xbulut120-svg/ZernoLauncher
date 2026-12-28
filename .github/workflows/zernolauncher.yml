@@ -451,6 +451,21 @@ jobs:
                   n += 1
           assert n >= 2
           swap("FCL/src/main/java/com/tungsten/fcllibrary/component/view/FCLMenuView.java", [("ThemeEngine.getInstance().getTheme().getOpaqueDkColor()", "0xFFC2255C")])
+          # Pencere butonlari siyah + kalan isimler
+          p = "FCL/src/main/java/com/tungsten/fcllibrary/component/view/FCLButton.java"
+          s = open(p, encoding="utf-8").read()
+          s, n = re.subn(r'applyTextColor\(ThemeEngine\.getInstance\(\)\.getTheme\(\)\.get(?:Opaque)?LtColor\(\)\)', 'applyTextColor(ThemeEngine.getInstance().getTheme().getAutoTint())', s)
+          assert n == 2
+          open(p, "w", encoding="utf-8").write(s)
+
+          J = "FCL/src/main/java/com/tungsten/fcl/"
+          swap(J + "activity/ShellActivity.java", [("Welcome to use Fold Craft Launcher!", "Welcome to use ZernoLauncher!")])
+          swap(J + "ui/setting/LauncherSettingAdapter.kt", [("Fold Craft Launcher/", "ZernoLauncher/")])
+          swap(J + "upgrade/UpdateDialog.java", [('task.setName("FoldCraftLauncher")', 'task.setName("ZernoLauncher")')])
+          for f in glob.glob(R + "/values*/strings.xml"):
+              s = open(f, encoding="utf-8").read()
+              s = re.sub(r'Fold Craft Launcher(?! \(FCL\))', NAME, s)
+              open(f, "w", encoding="utf-8").write(s)
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
