@@ -384,6 +384,22 @@ jobs:
               s = open(f, encoding="utf-8").read()
               s = re.sub(r'(<string name="about_desc"[^>]*>.*?)(</string>)', lambda m: m.group(1) + '\\n\\nby Bulutxq' + m.group(2), s, flags=re.S)
               open(f, "w", encoding="utf-8").write(s)
+          # Alt cubuk: cam gorunumu
+          p = "FCL/src/main/java/com/tungsten/fcl/activity/MainActivity.kt"
+          s = open(p, encoding="utf-8").read()
+          old = "setColor(ThemeEngine.getInstance().getTheme().getColor())\n            shape = GradientDrawable.RECTANGLE\n            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 30f).toFloat()"
+          assert s.count(old) == 1
+          new = """val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                      shape = GradientDrawable.RECTANGLE
+                      orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                      colors = if (night) intArrayOf(0x59FFFFFF, 0x33101020, 0x66101020) else intArrayOf(0xCCFFFFFF.toInt(), 0x66FFFFFF, 0x99FFFFFF.toInt())
+                      setStroke(ConvertUtils.dip2px(this@MainActivity, 1.5f), 0x99FFFFFF.toInt())
+                      cornerRadius = ConvertUtils.dip2px(this@MainActivity, 30f).toFloat()"""
+          open(p, "w", encoding="utf-8").write(s.replace(old, new))
+          # Kullanicinin arka plan resmi (depo kokundeki arkaplan.jpg)
+          import shutil
+          for name in ("background_dark", "background_light"):
+              shutil.copyfile("arkaplan.jpg", R + "/drawable/" + name + ".jpg")
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
