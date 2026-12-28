@@ -466,6 +466,17 @@ jobs:
               s = open(f, encoding="utf-8").read()
               s = re.sub(r'Fold Craft Launcher(?! \(FCL\))', NAME, s)
               open(f, "w", encoding="utf-8").write(s)
+          # Hakkinda metni ve varsayilan kontrolcu aciklamasi (FCL-Team atfi kisa halde kalir)
+          for f in glob.glob(R + "/values*/strings.xml"):
+              s = open(f, encoding="utf-8").read()
+              s = re.sub(r'(<string name="about_desc"[^>]*>)' + NAME + r', Fold Craft Launcher \(FCL\) tabanlı değiştirilmiş bir sürümdür\.\\n\\n', r'\1', s)
+              tr = NAME + r", FCL-Team\\'in GPL-v3 lisanslı koduna dayanır ve Bulutxq tarafından değiştirilmiştir."
+              s = s.replace(NAME + " is developed by FCL-Team.", NAME + " is based on GPL-v3 code by FCL-Team, modified by Bulutxq.")
+              s = s.replace(NAME + ", FCL-Team tarafından geliştirilmiştir.", tr.replace("\\\\", "\\"))
+              open(f, "w", encoding="utf-8").write(s)
+          p = "FCL/src/main/assets/controllers/00000000.json"
+          s = open(p, encoding="utf-8").read()
+          open(p, "w", encoding="utf-8").write(s.replace("Fold Craft Launcher", NAME))
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
