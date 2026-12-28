@@ -769,6 +769,351 @@ jobs:
           s, n = re.subn(r'ThemeEngine\.getInstance\(\)\.registerEvent\(searchLayout, .*\n', '\n', s)
           assert n == 1
           open(p, "w", encoding="utf-8").write(s)
+          # Vurgu rengi (koyu uzerinde gorunsun), kontrolcu yazisi, yonet/mod sayfalari, skin galerisi
+          J = "FCL/src/main/java/com/tungsten/"
+          def sub(path, old, new, count=1):
+              s = open(path, encoding="utf-8").read()
+              assert s.count(old) == count, (path, old, s.count(old))
+              open(path, "w", encoding="utf-8").write(s.replace(old, new))
+          def write(path, text):
+              open(path, "w", encoding="utf-8").write(text)
+
+          sub(J + "fcllibrary/component/theme/ThemeData.kt", "get() = deriveColor(getColor(), brighten = false)", "get() = 0xFFFF6FA8.toInt()")
+          sub(J + "fcl/ui/controller/ControllerManagePage.kt", "controller?.description.orEmpty()", 'controller?.description.orEmpty().replace("Fold Craft Launcher", "ZernoLauncher")')
+
+          # Yonet sayfasi: kutucuklar
+          p = J + "fcl/ui/manage/ManagePage.kt"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace("left.layoutManager = LinearLayoutManager(context)", "left.layoutManager = androidx.recyclerview.widget.GridLayoutManager(context, 2)\n            left.background = null")
+          s = s.replace("right.layoutManager = LinearLayoutManager(context)", "right.layoutManager = androidx.recyclerview.widget.GridLayoutManager(context, 2)\n            right.background = null")
+          s, n = re.subn(r'ThemeEngine\.getInstance\(\)\.registerEvent\((?:left|right)\) \{\s*(?:left|right)\.backgroundTintList = ColorStateList\(\s*arrayOf\(intArrayOf\(\)\), intArrayOf\(ThemeEngine\.getInstance\(\)\.getTheme\(\)\.ltColor\)\s*\)\s*\}', '', s)
+          assert n == 2
+          write(p, s)
+          write(R + "/layout/item_manage.xml", '''<?xml version="1.0" encoding="utf-8"?>
+          <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:padding="4dp">
+
+              <com.tungsten.fcllibrary.component.view.FCLTextView
+                  android:id="@+id/item"
+                  android:layout_width="match_parent"
+                  android:layout_height="84dp"
+                  android:background="@drawable/bg_zerno_card"
+                  android:clickable="true"
+                  android:drawablePadding="6dp"
+                  android:ellipsize="end"
+                  android:focusable="true"
+                  android:gravity="center"
+                  android:maxLines="2"
+                  android:padding="8dp"
+                  android:stateListAnimator="@xml/anim_scale"
+                  android:textColor="#FFFFFF"
+                  android:textSize="12sp"
+                  app:layout_constraintTop_toTopOf="parent" />
+
+          </androidx.constraintlayout.widget.ConstraintLayout>
+          ''')
+          p = J + "fcl/ui/manage/adapter/ManageItemAdapter.kt"
+          s = open(p, encoding="utf-8").read()
+          a = s.index("            val end = item.compoundDrawablesRelative[2]")
+          b = s.index("        }\n    }\n}", a)
+          write(p, s[:a] + '''            val icon = AppCompatResources.getDrawable(context, data.drawableStart)?.mutate()
+                      val size = (28 * context.resources.displayMetrics.density).toInt()
+                      icon?.setBounds(0, 0, size, size)
+                      icon?.setTint(0xFFFF6FA8.toInt())
+                      item.setCompoundDrawables(null, icon, null, null)
+          ''' + s[b:])
+
+          # Mod yonetimi: sol sutun yerine ustte arac cubugu
+          p = R + "/layout/page_manage_mod.xml"
+          s = open(p, encoding="utf-8").read()
+          a = s.index('android:id="@+id/left"')
+          b = s.index('android:id="@+id/right"')
+          left = s[a:b]
+          left = left.replace('android:layout_width="0dp"\n        android:layout_height="0dp"', 'android:layout_width="0dp"\n        android:layout_height="wrap_content"', 1)
+          left = left.replace('app:layout_constraintBottom_toBottomOf="parent"\n        ', '').replace('app:layout_constraintWidth_percent="0.3"', '').replace('android:layout_marginBottom="8dp"', '')
+          left = left.replace('android:orientation="vertical"', 'android:orientation="horizontal"')
+          left = re.sub(r'<View\s[^>]*/>', '', left)
+          left = re.sub(r'(<com\.tungsten\.fcllibrary\.component\.view\.FCLLinearLayout\s+android:id="@\+id/\w+"\s+android:layout_width=)"match_parent"', r'\1"0dp"\n                android:layout_weight="1"', left)
+          left = re.sub(r'(<com\.tungsten\.fcllibrary\.component\.view\.FCLButton\s+android:id="@\+id/\w+"\s+android:layout_width=)"match_parent"', r'\1"0dp"\n                    android:layout_weight="1"\n                    android:layout_marginStart="6dp"\n                    android:maxLines="1"\n                    android:textSize="11sp"', left)
+          left = left.replace('android:layout_marginTop="10dp"\n                    android:text', 'android:text')
+          s = s[:a] + left + s[b:]
+          a = s.index('android:id="@+id/right"')
+          b = s.index(">", a)
+          right = s[a:b].replace('android:layout_marginStart="10dp"', 'android:layout_marginStart="0dp"').replace('app:layout_constraintStart_toEndOf="@+id/left"', 'app:layout_constraintStart_toStartOf="parent"').replace('app:layout_constraintTop_toBottomOf="@id/warning"', 'app:layout_constraintTop_toBottomOf="@id/left"')
+          s = s[:a] + right + s[b:]
+          xml.dom.minidom.parseString(s.encode())
+          write(p, s)
+
+          # 1782 ozgun skin
+          import os, colorsys, random
+          OUT = "FCL/src/main/assets/zerno_skins"
+          os.makedirs(OUT, exist_ok=True)
+          SKINS = [(255,224,196),(241,194,155),(224,172,125),(198,134,92),(150,98,66),(104,66,46)]
+          HAIR = [(30,24,22),(74,48,32),(128,82,44),(214,170,90),(235,224,200),(176,62,40),(92,72,160),(52,110,180),(216,96,150),(46,140,110),(190,190,200)]
+          def hsv(h, s, v):
+              return tuple(int(c * 255) for c in colorsys.hsv_to_rgb(h % 1, s, v))
+          def skin(n):
+              r = random.Random(9000 + n)
+              img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+              d = ImageDraw.Draw(img)
+              def rect(x, y, w, h, c, noise=6):
+                  for i in range(x, x + w):
+                      for j in range(y, y + h):
+                          k = r.randint(-noise, noise)
+                          img.putpixel((i, j), tuple(max(0, min(255, v + k)) for v in c) + (255,))
+              def faces(u, v, w, h, dp):
+                  return {"top": (u + dp, v, w, dp), "bottom": (u + dp + w, v, w, dp), "right": (u, v + dp, dp, h),
+                          "front": (u + dp, v + dp, w, h), "left": (u + dp + w, v + dp, dp, h), "back": (u + 2 * dp + w, v + dp, w, h)}
+              def box(f, c):
+                  for face in f.values():
+                      rect(*face, c)
+              tone = r.choice(SKINS)
+              hair = r.choice(HAIR)
+              hue = (n * 0.618034) % 1
+              shirt = hsv(hue, r.uniform(0.35, 0.85), r.uniform(0.35, 0.95))
+              accent = hsv(hue + r.choice((0.5, 0.33, 0.08)), 0.7, 0.95)
+              pants = hsv(r.random(), r.uniform(0.1, 0.6), r.uniform(0.18, 0.55))
+              shoes = hsv(r.random(), r.uniform(0.0, 0.7), r.uniform(0.15, 0.85))
+              head = faces(0, 0, 8, 8, 8)
+              body = faces(16, 16, 8, 12, 4)
+              arms = (faces(40, 16, 4, 12, 4), faces(32, 48, 4, 12, 4))
+              legs = (faces(0, 16, 4, 12, 4), faces(16, 48, 4, 12, 4))
+              box(head, tone)
+              box(body, shirt)
+              for limb in arms:
+                  box(limb, shirt)
+              for limb in legs:
+                  box(limb, pants)
+              # sac
+              length = r.choice((2, 3, 5, 8))
+              rect(*head["top"], hair)
+              rect(*head["back"][:3], max(length, 5), hair)
+              for side in ("right", "left"):
+                  x, y, w, h = head[side]
+                  rect(x, y, w, length, hair)
+              rect(8, 8, 8, 2, hair)
+              bang = r.randint(0, 3)
+              if bang == 1:
+                  rect(8, 10, 3, 1, hair)
+              elif bang == 2:
+                  rect(13, 10, 3, 1, hair)
+              elif bang == 3:
+                  rect(8, 10, 1, 3, hair)
+                  rect(15, 10, 1, 3, hair)
+              # yuz
+              eye = r.choice(((40,60,150),(40,110,60),(90,55,30),(30,30,30),(150,40,60),(50,150,170)))
+              for x in (9, 13):
+                  rect(x, 12, 2, 1, (250, 250, 250), 0)
+              rect(10, 12, 1, 1, eye, 0)
+              rect(13, 12, 1, 1, eye, 0)
+              rect(11, 14, 2, 1, tuple(max(0, c - 60) for c in tone), 0)
+              # ust giysi
+              style = r.randint(0, 5)
+              chest = body["front"]
+              if style == 1:
+                  for y in range(22, 31, 3):
+                      for part in ("front", "back"):
+                          x, _, w, _ = body[part]
+                          rect(x, y, w, 1, accent)
+              elif style == 2:
+                  rect(23, 20, 2, 12, accent)
+              elif style == 3:
+                  rect(22, 26, 4, 3, tuple(max(0, c - 40) for c in shirt))
+                  rect(22, 20, 1, 4, (235, 235, 235))
+                  rect(25, 20, 1, 4, (235, 235, 235))
+              elif style == 4:
+                  rect(22, 20, 4, 12, (232, 232, 236))
+                  rect(23, 21, 2, 7, accent)
+              elif style == 5:
+                  for i, row in enumerate(("0110110", "1111111", "0111110", "0011100", "0001000")):
+                      for j, bit in enumerate(row):
+                          if bit == "1":
+                              rect(chest[0] + j, 22 + i, 1, 1, accent, 0)
+              short = r.random() < 0.4
+              for limb in arms:
+                  for part in ("front", "back", "left", "right"):
+                      x, y, w, h = limb[part]
+                      if short:
+                          rect(x, y + 4, w, h - 4, tone)
+                      else:
+                          rect(x, y + h - 3, w, 3, tone)
+                  rect(*limb["bottom"], tone)
+              for limb in legs:
+                  for part in ("front", "back", "left", "right"):
+                      x, y, w, h = limb[part]
+                      rect(x, y + h - 3, w, 3, shoes)
+                  rect(*limb["bottom"], shoes)
+              rect(20, 31, 8, 1, shoes)
+              # aksesuar
+              extra = r.randint(0, 7)
+              if extra == 1:
+                  rect(8, 12, 1, 1, (20,20,24), 0); rect(15, 12, 1, 1, (20,20,24), 0); rect(11, 12, 2, 1, (20,20,24), 0)
+                  rect(9, 11, 2, 1, (20,20,24), 0); rect(13, 11, 2, 1, (20,20,24), 0)
+              elif extra == 2:
+                  rect(8, 0, 8, 8, accent)
+                  for side in ("right", "left"):
+                      x, y, w, h = head[side]
+                      rect(x + 3, y + 2, 2, 3, accent)
+              elif extra == 3:
+                  for part in ("front", "back", "left", "right"):
+                      x, y, w, h = head[part]
+                      rect(x, y, w, 1, (250, 204, 60))
+              elif extra == 4:
+                  rect(8, 13, 8, 3, (36, 36, 44))
+              elif extra == 5:
+                  for part in ("front", "back", "left", "right"):
+                      x, y, w, h = head[part]
+                      rect(x, y, w, 3, accent)
+              img.save("%s/%04d.png" % (OUT, n), optimize=True)
+          for n in range(1, 1783):
+              skin(n)
+
+          write(J + "fcl/activity/ZernoSkins.kt", '''package com.tungsten.fcl.activity
+
+          import android.app.Activity
+          import android.app.Dialog
+          import android.content.ContentValues
+          import android.graphics.Bitmap
+          import android.graphics.BitmapFactory
+          import android.graphics.Canvas
+          import android.graphics.Paint
+          import android.graphics.Rect
+          import android.os.Build
+          import android.os.Environment
+          import android.provider.MediaStore
+          import android.view.Gravity
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.ImageButton
+          import android.widget.ImageView
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import android.widget.Toast
+          import java.io.File
+
+          object ZernoSkins {
+              private const val TOTAL = 1782
+              private const val PER_PAGE = 20
+              private const val COLUMNS = 10
+
+              private fun name(number: Int) = number.toString().padStart(4, '0') + ".png"
+
+              private fun preview(skin: Bitmap): Bitmap {
+                  val out = Bitmap.createBitmap(160, 320, Bitmap.Config.ARGB_8888)
+                  val canvas = Canvas(out)
+                  val paint = Paint()
+                  paint.isFilterBitmap = false
+                  fun part(sx: Int, sy: Int, w: Int, h: Int, x: Int, y: Int) {
+                      canvas.drawBitmap(skin, Rect(sx, sy, sx + w, sy + h), Rect(x * 10, y * 10, (x + w) * 10, (y + h) * 10), paint)
+                  }
+                  part(8, 8, 8, 8, 4, 0)
+                  part(20, 20, 8, 12, 4, 8)
+                  part(44, 20, 4, 12, 0, 8)
+                  part(36, 52, 4, 12, 12, 8)
+                  part(4, 20, 4, 12, 4, 20)
+                  part(20, 52, 4, 12, 8, 20)
+                  return out
+              }
+
+              private fun save(activity: Activity, number: Int) {
+                  val file = "ZernoSkin_" + name(number)
+                  try {
+                      val bytes = activity.assets.open("zerno_skins/" + name(number)).use { it.readBytes() }
+                      var place = "Download"
+                      if (Build.VERSION.SDK_INT >= 29) {
+                          val values = ContentValues()
+                          values.put(MediaStore.MediaColumns.DISPLAY_NAME, file)
+                          values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+                          values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                          val uri = activity.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+                          activity.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+                      } else {
+                          val target = File(activity.getExternalFilesDir(null), file)
+                          target.writeBytes(bytes)
+                          place = target.parent ?: place
+                      }
+                      Toast.makeText(activity, file + " kaydedildi: " + place, Toast.LENGTH_LONG).show()
+                  } catch (e: Exception) {
+                      Toast.makeText(activity, "Skin kaydedilemedi: " + e.message, Toast.LENGTH_LONG).show()
+                  }
+              }
+
+              fun show(activity: Activity) {
+                  val density = activity.resources.displayMetrics.density
+                  fun dp(value: Int) = (value * density).toInt()
+                  val pages = (TOTAL + PER_PAGE - 1) / PER_PAGE
+                  var page = 0
+
+                  val root = LinearLayout(activity)
+                  root.orientation = LinearLayout.VERTICAL
+                  root.setBackgroundColor(0xF2141625.toInt())
+                  root.setPadding(dp(12), dp(8), dp(12), dp(8))
+                  val grid = LinearLayout(activity)
+                  grid.orientation = LinearLayout.VERTICAL
+                  val label = TextView(activity)
+                  label.setTextColor(0xFFFFFFFF.toInt())
+                  label.gravity = Gravity.CENTER
+
+                  fun draw() {
+                      grid.removeAllViews()
+                      var row = LinearLayout(activity)
+                      for (i in 0 until PER_PAGE) {
+                          if (i % COLUMNS == 0) {
+                              row = LinearLayout(activity)
+                              grid.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+                          }
+                          val number = page * PER_PAGE + i + 1
+                          val params = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                          params.setMargins(dp(3), dp(3), dp(3), dp(3))
+                          if (number <= TOTAL) {
+                              val cell = ImageButton(activity)
+                              cell.setBackgroundColor(0x33FFFFFF)
+                              cell.scaleType = ImageView.ScaleType.FIT_CENTER
+                              cell.setPadding(dp(4), dp(6), dp(4), dp(6))
+                              val skin = activity.assets.open("zerno_skins/" + name(number)).use { BitmapFactory.decodeStream(it) }
+                              cell.setImageBitmap(preview(skin))
+                              cell.setOnClickListener { save(activity, number) }
+                              row.addView(cell, params)
+                          } else {
+                              row.addView(TextView(activity), params)
+                          }
+                      }
+                      label.text = "Sayfa " + (page + 1) + " / " + pages
+                  }
+
+                  val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar)
+                  val bar = LinearLayout(activity)
+                  bar.gravity = Gravity.CENTER_VERTICAL
+                  fun button(text: String, action: () -> Unit) {
+                      val view = Button(activity)
+                      view.text = text
+                      view.setOnClickListener { action() }
+                      bar.addView(view)
+                  }
+                  button("Kapat") { dialog.dismiss() }
+                  bar.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                  button("-10") { page = maxOf(page - 10, 0); draw() }
+                  button("Geri") { page = maxOf(page - 1, 0); draw() }
+                  button("İleri") { page = minOf(page + 1, pages - 1); draw() }
+                  button("+10") { page = minOf(page + 10, pages - 1); draw() }
+
+                  root.addView(bar)
+                  root.addView(grid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+                  draw()
+                  dialog.setContentView(root)
+                  dialog.show()
+                  dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+              }
+          }
+          ''')
+          p = J + "fcl/activity/MainActivity.kt"
+          s = open(p, encoding="utf-8").read()
+          a = s.index("        binding.zernoSkin.setOnClickListener {")
+          b = s.index("        binding.leftMenu.background = GradientDrawable()", a)
+          write(p, s[:a] + "        binding.zernoSkin.setOnClickListener { ZernoSkins.show(this) }\n" + s[b:])
           print("ZernoLauncher uygulandi")
           PY
           python3 apply.py
