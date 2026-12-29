@@ -124,6 +124,17 @@ public final class CurseForgeRemoteModRepository implements RemoteModRepository 
         return (int) Math.ceil((double) Math.min(response.pagination.totalCount, 10000) / pageSize);
     }
 
+    private static final java.util.Map<String, CachedSearch> SEARCH_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final class CachedSearch {
+        final long time = System.currentTimeMillis();
+        final Response<List<CurseAddon>> response;
+
+        CachedSearch(Response<List<CurseAddon>> response) {
+            this.response = response;
+        }
+    }
+
     @Override
     public SearchResult search(DownloadProvider downloadProvider, String gameVersion, @Nullable RemoteModRepository.Category category, int pageOffset, int pageSize, String searchFilter, SortType sortType, SortOrder sortOrder) throws IOException {
         int categoryId = 0;
@@ -145,11 +156,19 @@ public final class CurseForgeRemoteModRepository implements RemoteModRepository 
         IOException exception = null;
         List<URL> candidates = downloadProvider.injectURLWithCandidates(NetworkUtils.withQuery(PREFIX + "/v1/mods/search", query));
         for (URL candidate : candidates) {
-            LOG.info("Fetching " + candidate);
             try {
-                response = withApiKey(HttpRequest.GET(candidate.toString()))
-                        .getJson(new TypeToken<Response<List<CurseAddon>>>() {
-                        }.getType());
+                // ZernoLauncher: ayni arama 10 dakika boyunca bellekten gelir
+                String key = candidate.toString();
+                CachedSearch cached = SEARCH_CACHE.get(key);
+                if (cached != null && System.currentTimeMillis() - cached.time < 600_000) {
+                    response = cached.response;
+                } else {
+                    LOG.info("Fetching " + candidate);
+                    response = withApiKey(HttpRequest.GET(key))
+                            .getJson(new TypeToken<Response<List<CurseAddon>>>() {
+                            }.getType());
+                    SEARCH_CACHE.put(key, new CachedSearch(response));
+                }
                 if (searchFilter.isEmpty()) {
                     return new SearchResult(response.data().stream().map(CurseAddon::toMod), calculateTotalPages(response, pageSize));
                 }
