@@ -85,6 +85,17 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
         };
     }
 
+    private static final Map<String, CachedSearch> SEARCH_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final class CachedSearch {
+        final long time = System.currentTimeMillis();
+        final Response<ProjectSearchResult> response;
+
+        CachedSearch(Response<ProjectSearchResult> response) {
+            this.response = response;
+        }
+    }
+
     @Override
     public SearchResult search(DownloadProvider downloadProvider, String gameVersion, @Nullable RemoteModRepository.Category category, int pageOffset, int pageSize, String searchFilter, SortType sort, SortOrder sortOrder) throws IOException {
         List<List<String>> facets = new ArrayList<>();
@@ -106,10 +117,19 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
         IOException exception = null;
         for (URL candidate : candidates) {
             try {
-                LOG.info("Fetching " + candidate);
-                Response<ProjectSearchResult> response = HttpRequest.GET(candidate.toString())
-                        .getJson(new TypeToken<Response<ProjectSearchResult>>() {
-                        }.getType());
+                // ZernoLauncher: ayni arama 10 dakika boyunca bellekten gelir
+                String key = candidate.toString();
+                CachedSearch cached = SEARCH_CACHE.get(key);
+                Response<ProjectSearchResult> response;
+                if (cached != null && System.currentTimeMillis() - cached.time < 600_000) {
+                    response = cached.response;
+                } else {
+                    LOG.info("Fetching " + candidate);
+                    response = HttpRequest.GET(key)
+                            .getJson(new TypeToken<Response<ProjectSearchResult>>() {
+                            }.getType());
+                    SEARCH_CACHE.put(key, new CachedSearch(response));
+                }
                 return new SearchResult(response.getHits().stream().map(ProjectSearchResult::toMod), (int) Math.ceil((double) response.totalHits / pageSize));
             } catch (IOException e) {
                 LOG.warning("Failed to search addons: " + candidate + "\n" + e);
