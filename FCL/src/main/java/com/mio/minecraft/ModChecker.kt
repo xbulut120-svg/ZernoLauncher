@@ -153,6 +153,12 @@ class ModChecker(val context: Context, val version: String) {
                 }
             }
         }.exceptionOrNull()
+        if (exception is ModCheckException) {
+            throw ModCheckException(
+                "Bu mod ZernoLauncher'da çalışmıyor: ${mod.file.toFile().name}\n" +
+                    "Lütfen silin, yoksa oyununuz çökebilir.\n\n${exception.reason}"
+            )
+        }
         if (exception != null) {
             throw exception
         }
